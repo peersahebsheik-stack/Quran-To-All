@@ -274,9 +274,12 @@ label.f { display: flex; flex-direction: column; gap: 6px; font-size: .875rem; f
 function fetchGzJson(url) {
   return fetch(url + '.gz').then(function (r) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    if (typeof DecompressionStream !== 'undefined' && r.body && r.body.pipeThrough) {
+    return r.arrayBuffer();
+  }).then(function (buf) {
+    if (typeof DecompressionStream !== 'undefined') {
       var ds = new DecompressionStream('gzip');
-      return new Response(r.body.pipeThrough(ds)).json();
+      var stream = new Blob([buf]).stream().pipeThrough(ds);
+      return new Response(stream).json();
     }
     throw new Error('DecompressionStream unsupported');
   });
