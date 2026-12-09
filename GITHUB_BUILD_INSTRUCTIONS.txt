@@ -1,0 +1,12 @@
+QURAN TO ALL - ONLINE APK BUILD
+
+1. Create a new GitHub repository.
+2. Upload ALL contents of this QuranToAllAndroid folder to the repository root (not the folder itself).
+   Important: include the hidden .github/workflows/build-apk.yml file.
+3. Open the repository Actions tab.
+4. Select Build Quran To All APK, then Run workflow.
+5. Wait for the build to finish.
+6. Open the completed run and download the Quran-To-All-APK artifact.
+7. Extract the artifact ZIP to get app-debug.apk, then install on your Android phone.
+
+The workflow creates a DEBUG APK for personal testing, not a release-signed Play Store package.
