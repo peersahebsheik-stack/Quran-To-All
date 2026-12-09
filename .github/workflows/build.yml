@@ -1,4 +1,3 @@
-
 name: Build Quran to All APK
 
 on:
@@ -25,19 +24,31 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
 
-      - name: Generate platform files
-        run: flutter create --platforms=android,ios,web .
+      - name: Check Flutter installation
+        run: flutter doctor -v
 
-      - name: Get dependencies
+      - name: Generate Android project
+        run: flutter create --platforms=android --project-name quran_to_all .
+
+      - name: Clean Flutter project
+        run: flutter clean
+
+      - name: Install dependencies
         run: flutter pub get
+
+      - name: Verify Flutter dependencies
+        run: flutter analyze --no-fatal-infos
 
       - name: Build Android APK
         run: flutter build apk --release
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: Quran-to-All-APK
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
           
