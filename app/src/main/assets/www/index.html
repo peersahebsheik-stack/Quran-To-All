@@ -269,21 +269,47 @@ label.f { display: flex; flex-direction: column; gap: 6px; font-size: .875rem; f
   function lang() { return LMAP[S.lang] || LMAP.en || { c: 'en', l: 'en', d: 'ltr', n: 'English', a: 'Saheeh International' }; }
   function tx(s, v) { var t = S.lang !== 'en' && T[S.lang] ? T[S.lang][s - 1][v - 1] : ''; return t || Q[s - 1].v[v - 1][1]; }
   function ta() { var L = lang(); return ' lang="' + L.l + '" dir="' + L.d + '"'; }
-  
   var TR_BUNDLE = null;
-function fetchGzJson(url) {
-  return fetch(url + '.gz').then(function (r) {
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return r.arrayBuffer();
-  }).then(function (buf) {
-    if (typeof DecompressionStream !== 'undefined') {
-      var ds = new DecompressionStream('gzip');
-      var stream = new Blob([buf]).stream().pipeThrough(ds);
-      return new Response(stream).json();
+  function readAssetArrayBuffer(fullUrl) {
+    if (typeof fetch === 'function') {
+      return fetch(fullUrl).then(function (r) {
+        if (!r.ok && r.status !== 0) throw new Error('HTTP ' + r.status);
+        return r.arrayBuffer();
+      }).catch(function () {
+        return readViaXhr(fullUrl);
+      });
     }
-    throw new Error('DecompressionStream unsupported');
-  });
-}
+    return readViaXhr(fullUrl);
+  }
+  function readViaXhr(fullUrl) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', fullUrl, true);
+      xhr.responseType = 'arraybuffer';
+      xhr.onload = function () {
+        if ((xhr.status === 200 || xhr.status === 0) && xhr.response) {
+          resolve(xhr.response);
+        } else {
+          reject(new Error('XHR ' + xhr.status));
+        }
+      };
+      xhr.onerror = function () {
+        reject(new Error('XHR error'));
+      };
+      xhr.send();
+    });
+  }
+  function fetchGzJson(url) {
+    var gzUrl = url + '.gz';
+    return readAssetArrayBuffer(gzUrl).then(function (buf) {
+      if (typeof DecompressionStream !== 'undefined') {
+        var ds = new DecompressionStream('gzip');
+        var stream = new Blob([buf]).stream().pipeThrough(ds);
+        return new Response(stream).json();
+      }
+      throw new Error('DecompressionStream unsupported');
+    });
+  }
   function loadTranslationsBundle() {
     if (TR_BUNDLE) return Promise.resolve(TR_BUNDLE);
     return Promise.all([fetchGzJson('tr/part1.json'), fetchGzJson('tr/part2.json')]).then(function (parts) {
@@ -722,8 +748,9 @@ function fetchGzJson(url) {
     return ensureLang(S.lang).catch(function () { S.lang = 'en'; });
   }).then(function () {
     route(false);
-  }).catch(function () {
-    view.innerHTML = '<div class="card stack" style="margin-top:24px"><h2>The Quran text did not load</h2><p class="muted">Check your connection and reload this page.</p></div>';
+  }).catch(function (err) {
+    var msg = (err && err.message) ? err.message : String(err);
+    view.innerHTML = '<div class="card stack" style="margin-top:24px"><h2>The Quran text did not load</h2><p class="muted">' + esc(msg) + '</p></div>';
   });
 })();
 </script>
