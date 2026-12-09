@@ -271,16 +271,16 @@ label.f { display: flex; flex-direction: column; gap: 6px; font-size: .875rem; f
   function ta() { var L = lang(); return ' lang="' + L.l + '" dir="' + L.d + '"'; }
   
   var TR_BUNDLE = null;
-  function fetchGzJson(url) {
-    return fetch(url + '.gz').then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      if (typeof DecompressionStream !== 'undefined' && r.body) {
-        var ds = new DecompressionStream('gzip');
-        return new Response(r.body.pipeThrough(ds)).json();
-      }
-      throw new Error('DecompressionStream unsupported');
-    });
-  }
+function fetchGzJson(url) {
+  return fetch(url + '.gz').then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (typeof DecompressionStream !== 'undefined' && r.body && r.body.pipeThrough) {
+      var ds = new DecompressionStream('gzip');
+      return new Response(r.body.pipeThrough(ds)).json();
+    }
+    throw new Error('DecompressionStream unsupported');
+  });
+}
   function loadTranslationsBundle() {
     if (TR_BUNDLE) return Promise.resolve(TR_BUNDLE);
     return Promise.all([fetchGzJson('tr/part1.json'), fetchGzJson('tr/part2.json')]).then(function (parts) {
